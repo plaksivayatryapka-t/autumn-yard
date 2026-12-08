@@ -1,0 +1,11 @@
+cat.glb / cat.json
+
+Based on "Walking Cat" by Lali3d
+https://www.printables.com/model/1453027-walking-cat
+Licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Changes: made symmetric in a neutral standing pose (front-left and hind-right legs mirrored),
+tail replaced with a straight tube, eye sockets carved, voxel-remeshed and decimated, rigged with a
+29-bone skeleton (tools/make_cat_sculpt.py). This modified model is licensed under the same
+CC BY-NC-SA 4.0 licence.

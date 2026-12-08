@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { catEye } from './textures.js';
 
-// Cat built in Blender (tools/make_cat.py): one smooth skinned mesh + skeleton.
+// Cat model: the "Walking Cat" sculpt by Lali3d (CC BY-NC-SA 4.0), rigged in Blender by
+// tools/make_cat_sculpt.py (tools/make_cat.py builds the older procedural cat): one skinned mesh + skeleton.
 // Coat pattern is painted in the shader from bind-pose positions and per-bone body
 // regions; fur comes from offset "shells"; animation drives the bones procedurally.
 
@@ -32,16 +33,16 @@ uniform float uWhiteAmt;
 ${NOISE}
 // .rgb coat colour before white, .a white mask
 vec4 coatBody(vec3 p, float n) {
-  vec3 col = mix(uBase, uWarm, smoothstep(0.0, -0.16, p.z) * smoothstep(0.3, 0.2, p.y) * 0.4);
-  float flank = smoothstep(0.17, 0.24, p.y);
-  float s = sin(p.z * 220.0 + n * 3.5 + abs(p.x) * 8.0 - (p.y - 0.25) * 16.0 * sign(p.z + 0.02));
+  vec3 col = mix(uBase, uWarm, smoothstep(-0.02, -0.18, p.z) * smoothstep(0.27, 0.16, p.y) * 0.4);
+  float flank = smoothstep(0.13, 0.19, p.y);
+  float s = sin(p.z * 300.0 + n * 3.5 + abs(p.x) * 8.0 - (p.y - 0.21) * 16.0 * sign(p.z));
   float broken = smoothstep(0.25, 0.55, vnoise(p * vec3(30.0, 60.0, 12.0)));
-  col = mix(col, uStripe, smoothstep(0.55, 0.9, s) * flank * mix(0.5, 1.0, broken));
+  col = mix(col, uStripe, smoothstep(0.62, 0.92, s) * flank * mix(0.5, 1.0, broken));
   col = mix(col, uStripe, smoothstep(0.6, 0.85, vnoise(p * vec3(40.0, 160.0, 70.0))) * flank * 0.35); // ticking
-  col = mix(col, uStripe, smoothstep(0.03, 0.005, abs(p.x) + (n - 0.5) * 0.01) * smoothstep(0.31, 0.345, p.y) * 0.85);
-  float w = smoothstep(0.19 + uWhiteAmt * 0.03, 0.17 + uWhiteAmt * 0.03, p.y + (n - 0.5) * 0.03);
-  float bib = p.z - 0.13 - abs(p.x) * (1.15 - uWhiteAmt * 0.5) + (0.36 - p.y) * 0.06 + (n - 0.5) * 0.03;
-  w = max(w, smoothstep(0.0, 0.02, bib) * smoothstep(0.34, 0.31, p.y - (p.z - 0.16) * 0.9 + (n - 0.5) * 0.02));
+  col = mix(col, uStripe, smoothstep(0.03, 0.005, abs(p.x) + (n - 0.5) * 0.01) * smoothstep(0.255, 0.29, p.y) * 0.85);
+  float w = smoothstep(0.155 + uWhiteAmt * 0.03, 0.135 + uWhiteAmt * 0.03, p.y + (n - 0.5) * 0.03);
+  float bib = p.z - 0.1 - abs(p.x) * (1.15 - uWhiteAmt * 0.5) + (0.3 - p.y) * 0.06 + (n - 0.5) * 0.03;
+  w = max(w, smoothstep(0.0, 0.02, bib) * smoothstep(0.28, 0.25, p.y - (p.z - 0.13) * 0.9 + (n - 0.5) * 0.02));
   return vec4(col, w);
 }
 vec4 coatHead(vec3 q, float n) {
@@ -60,10 +61,10 @@ vec4 coatHead(vec3 q, float n) {
   // white: narrow blaze up between the eyes ending in a point, widening below the eyes into
   // white cheeks, muzzle and chin
   float e = (n - 0.5) * 0.006;
-  float bw = q.y > 0.004 ? 0.009 * clamp(1.0 - (q.y - 0.004) / 0.024, 0.0, 1.0)
-                           : 0.009 + (0.004 - q.y) * 1.5;
+  float bw = q.y > 0.004 ? 0.0065 * clamp(1.0 - (q.y - 0.004) / 0.022, 0.0, 1.0)
+                           : 0.0065 + (0.004 - q.y) * 1.3;
   float w = smoothstep(bw + 0.002, bw - 0.002, ax + e) * smoothstep(-0.005, 0.015, q.z);
-  w = max(w, smoothstep(-0.026, -0.034, q.y + e) * step(-0.035, q.z)); // under the jaw
+  w = max(w, smoothstep(-0.03, -0.038, q.y + e) * step(-0.035, q.z)); // under the jaw
   return vec4(col, w * mix(0.8, 1.0, uWhiteAmt));
 }
 vec4 coatEar(vec3 p, vec3 nrm, float n) {
@@ -76,7 +77,7 @@ vec4 coatEar(vec3 p, vec3 nrm, float n) {
 }
 vec4 coatFront(vec3 p, float n) {
   vec3 col = mix(uBase, uStripe, smoothstep(0.25, 0.8, sin(p.y * 95.0 + n * 2.0)) * 0.95);
-  float back = smoothstep(0.112, 0.092, p.z + (n - 0.5) * 0.01);
+  float back = smoothstep(0.082, 0.062, p.z + (n - 0.5) * 0.01);
   return vec4(col, 1.0 - back * smoothstep(0.12, 0.17, p.y) * mix(1.0, 0.4, uWhiteAmt));
 }
 vec4 coatHindLow(vec3 p, float n) {
@@ -91,7 +92,7 @@ vec4 coatTail(vec3 p, float n) {
   float d = length(p - uTailBase);
   vec3 col = mix(uWarm, uBase, 0.5);
   col = mix(col, uStripe, smoothstep(0.2, 0.7, sin(d * 70.0 + n)) * 0.9);
-  col = mix(col, uStripe, smoothstep(0.28, 0.32, d));
+  col = mix(col, uStripe, smoothstep(0.25, 0.29, d));
   return vec4(col, 0.0);
 }
 vec4 coat(vec3 p, vec4 rA, float rThigh, float rEar, vec3 nrm) {
@@ -252,15 +253,16 @@ export class Cat {
     const irisMat = new THREE.MeshStandardMaterial({ map: catEye(), roughness: 0.35 });
     const corneaMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.0, clearcoat: 1, clearcoatRoughness: 0.0, depthWrite: false });
     this.eyes = [];
-    const R = 0.0102;
+    // sculpted model: meta gives the eyeball centres + radius; old generated model: fixed offsets
+    const R = meta.eyeR || 0.0102, ballZ = meta.eyeR ? 0 : -0.004;
     meta.eyes.forEach((e, i) => {
       const sx = i === 0 ? 1 : -1;
       const g = new THREE.Object3D();
-      g.position.copy(rel(e)).add(new THREE.Vector3(0, 0, -0.0028));
+      g.position.copy(rel(e)).add(new THREE.Vector3(0, 0, meta.eyeR ? 0 : -0.0028));
       g.quaternion.setFromUnitVectors(Z, new THREE.Vector3(sx * 0.16, 0.05, 1).normalize());
       this.head.add(g);
       const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 20, 14), new THREE.MeshStandardMaterial({ color: 0x120d08, roughness: 0.5 }));
-      ball.position.z = -0.004; g.add(ball);
+      ball.position.z = ballZ; g.add(ball);
       // iris: a cap on the eyeball (curved, so the lids can close over it), planar-mapped
       const capGeo = new THREE.SphereGeometry(R * 1.004, 32, 12, 0, Math.PI * 2, 0, 1.05);
       capGeo.rotateX(Math.PI / 2);
@@ -268,9 +270,9 @@ export class Cat {
       const ir = R * 1.004 * Math.sin(1.05);
       for (let k = 0; k < cp.count; k++) cuv.setXY(k, cp.getX(k) / ir * 0.5 + 0.5, cp.getY(k) / ir * 0.5 + 0.5);
       const iris = new THREE.Mesh(capGeo, irisMat);
-      iris.position.z = -0.004; g.add(iris);
+      iris.position.z = ballZ; g.add(iris);
       const cornea = new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 24, 12, 0, Math.PI * 2, 0, 0.85), corneaMat);
-      cornea.rotation.x = Math.PI / 2; cornea.position.z = -0.004; g.add(cornea);
+      cornea.rotation.x = Math.PI / 2; cornea.position.z = ballZ; g.add(cornea);
       const lidMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(palette.base).lerp(new THREE.Color(palette.white), 0.35), roughness: 0.9 });
       const lidU = { uOpen: { value: 1 }, uSide: { value: sx }, uLiner: { value: new THREE.Color(0x0b0806) } };
       lidMat.onBeforeCompile = (sh) => {
@@ -290,7 +292,7 @@ export class Cat {
       };
       lidMat.customProgramCacheKey = () => 'catlid';
       const lid = new THREE.Mesh(new THREE.SphereGeometry(R * 1.07, 32, 24), lidMat);
-      lid.position.z = -0.004; g.add(lid);
+      lid.position.z = ballZ; g.add(lid);
       this.eyes.push({ g, lidU });
     });
     // nose: small rounded triangle (rhinarium), tilted with the muzzle
@@ -300,7 +302,7 @@ export class Cat {
     const nGeo = new THREE.ExtrudeGeometry(ns, { depth: 0.003, bevelEnabled: true, bevelSize: 0.0011, bevelThickness: 0.0011, bevelSegments: 2, curveSegments: 8 });
     const nose = new THREE.Mesh(nGeo, new THREE.MeshStandardMaterial({ color: 0xd39893, roughness: 0.45 }));
     const np = rel(meta.nose);
-    nose.position.copy(np).add(new THREE.Vector3(0, 0, -0.002)); nose.rotation.x = -0.45;
+    nose.position.copy(np).add(new THREE.Vector3(0, 0, -0.0025)); nose.rotation.x = -0.45; nose.scale.setScalar(meta.eyeR ? 0.75 : 1);
     this.head.add(nose);
     // mouth: philtrum + two curves
     const mouthPts = [[0, -0.005, 0.0], [0, -0.011, -0.002]];
@@ -313,20 +315,20 @@ export class Cat {
     meta.whiskers.forEach((w, i) => {
       const sx = i === 0 ? 1 : -1, o = rel(w);
       for (let q = 0; q < 7; q++) {
-        const row = (q % 3) - 1, len = 0.065 + Math.random() * 0.035;
+        const row = (q % 3) - 1, len = 0.045 + Math.random() * 0.02;
         const start = o.clone().add(new THREE.Vector3(sx * 0.002 * q, row * 0.0035, -0.002 * (q % 2)));
         const dir = new THREE.Vector3(sx, -0.08 + row * 0.18 + (Math.random() - 0.5) * 0.1, 0.25 - q * 0.06).normalize();
         const pts = [];
         for (let t = 0; t <= 6; t++) {
           const f = t / 6;
-          pts.push(start.clone().addScaledVector(dir, len * f).add(new THREE.Vector3(0, -0.02 * f * f, -0.025 * f * f)));
+          pts.push(start.clone().addScaledVector(dir, len * f).add(new THREE.Vector3(0, -0.013 * f * f, -0.016 * f * f)));
         }
         this.head.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wMat));
       }
       const brow = rel(meta.eyes[i]).add(new THREE.Vector3(sx * 0.004, 0.012, 0.004));
       for (let q = 0; q < 2; q++) {
         const pts = [];
-        for (let t = 0; t <= 4; t++) { const f = t / 4; pts.push(brow.clone().add(new THREE.Vector3(sx * 0.012 * f, 0.03 * f - 0.008 * f * f + q * 0.003, -0.01 * f))); }
+        for (let t = 0; t <= 4; t++) { const f = t / 4; pts.push(brow.clone().add(new THREE.Vector3(sx * 0.007 * f, 0.014 * f - 0.004 * f * f + q * 0.002, -0.005 * f))); }
         this.head.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wMat));
       }
     });
@@ -374,7 +376,7 @@ export class Cat {
     const runOff = { LF: 0, RF: 0.08, LH: 0.5, RH: 0.58 };
     const A = L(0.45, 0.85, run) * moving;
     const P = this.poseTune || {};
-    const sitPitch = -(P.sitPitch ?? 0.75) * this.sit;
+    const sitPitch = -(P.sitPitch ?? 0.6) * this.sit;
 
     for (const side of ['L', 'R']) {
       for (const front of [true, false]) {
@@ -394,7 +396,7 @@ export class Cat {
           let th = swing * 0.9, sh = -lift * 0.9, ft = lift * 0.7;
           th = L(th, 0.6, this.air); sh = L(sh, 0.3, this.air);
           // sit: thigh slightly down-forward, shin folded back under the haunch, foot flat and forward
-          th = L(th, P.sitThigh ?? 0.21, this.sit); sh = L(sh, P.sitShin ?? 1.13, this.sit); ft = L(ft, P.sitFoot ?? -1.79, this.sit);
+          th = L(th, P.sitThigh ?? 0.3, this.sit); sh = L(sh, P.sitShin ?? 1.05, this.sit); ft = L(ft, P.sitFoot ?? -1.79, this.sit);
           th = L(th, -0.9, this.nap); sh = L(sh, -1.2, this.nap); ft = L(ft, 1.4, this.nap);
           this._pose(`thigh_${side}`, th);
           this._pose(`shin_${side}`, sh);
@@ -406,7 +408,7 @@ export class Cat {
     const bob = Math.sin(ph * 2) * (0.006 + 0.01 * run) * moving;
     const breathe = Math.sin(this.t * 2.2) * 0.003 * (1 - moving);
     const hb = this.bones.hips, hr = this.rest.hips;
-    this._v.set(0, bob + breathe - (P.sitDrop ?? 0.14) * this.sit - 0.14 * this.nap, -0.02 * this.sit).applyQuaternion(hr.invParent);
+    this._v.set(0, bob + breathe - (P.sitDrop ?? 0.155) * this.sit - 0.11 * this.nap, -0.02 * this.sit).applyQuaternion(hr.invParent);
     hb.position.copy(hr.p).add(this._v);
     const shift = Math.sin(this.t * 0.45) * 0.03 * (1 - moving) * (1 - this.nap); // idle weight shifting
     this._pose('hips', sitPitch + Math.sin(ph) * 0.05 * run * moving + (vy > 0 ? -0.12 : 0.1) * this.air, shift * 0.5,
@@ -443,7 +445,7 @@ export class Cat {
       ear.yaw = k(ear.yaw, ear.ty + this.lookYaw * 0.35, 18); ear.pitch = k(ear.pitch, ear.tp - 0.4 * this.nap, 18);
       this._pose(`ear_${sd}`, ear.pitch, ear.yaw);
     }
-    this._pose('neck', -sitPitch * 0.7 - 0.12 * run * moving + 0.6 * this.nap, this.lookYaw * 0.4 * (1 - this.nap));
+    this._pose('neck', -sitPitch * 0.7 - 0.12 * run * moving + 0.4 * this.nap, this.lookYaw * 0.4 * (1 - this.nap));
     this._pose('head', -sitPitch * 0.3 + this.lookPitch * (1 - this.nap) + Math.sin(ph * 2) * 0.03 * moving + 0.25 * this.nap,
       this.lookYaw * 0.6 * (1 - this.nap), -0.35 * this.nap);
 
