@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1410" />
+  <title>Autumn Yard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍁</text></svg>" />
+  <style>
+    :root { --ink: #2b2118; --paper: rgba(255, 248, 234, 0.92); --gold: #f0b43c; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; background: #1a1410; font-family: 'Georgia', 'Times New Roman', serif; color: var(--ink); }
+    #app canvas { display: block; }
+    .panel { background: var(--paper); border-radius: 14px; box-shadow: 0 6px 24px rgba(40, 20, 0, 0.25); }
+
+    #title { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 60%, rgba(40, 25, 10, 0.15), rgba(30, 18, 6, 0.6)); transition: opacity 0.8s; z-index: 10; }
+    #title.hide { opacity: 0; pointer-events: none; }
+    #title .card { padding: 34px 44px; text-align: center; max-width: 520px; }
+    #title h1 { margin: 0 0 6px; font-size: 46px; letter-spacing: 0.5px; color: #8a3b12; }
+    #title p { margin: 8px 0; line-height: 1.5; font-size: 17px; }
+    #title .keys { font-family: system-ui, sans-serif; font-size: 13px; color: #5a4a3a; margin-top: 14px; line-height: 1.8; }
+    kbd { font-family: system-ui, sans-serif; background: #fff; border: 1px solid #c9b99f; border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+    button { font-family: inherit; font-size: 19px; padding: 11px 30px; margin-top: 16px; border: 0; border-radius: 999px; background: var(--gold); color: #3b2307; cursor: pointer; box-shadow: 0 3px 0 #b97f17; }
+    button:hover { filter: brightness(1.06); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+
+    #quest { position: fixed; top: 18px; left: 18px; padding: 12px 16px; max-width: 380px; z-index: 5; }
+    #quest .q-title { font-size: 17px; font-weight: bold; }
+    #quest .q-hint { font-family: system-ui, sans-serif; font-size: 13px; color: #6b5843; margin-top: 4px; }
+    #quest.pop { animation: pop 0.5s ease; }
+    @keyframes pop { 0% { transform: scale(0.92); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+    #count { position: fixed; top: 18px; right: 18px; padding: 8px 16px; font-size: 22px; z-index: 5; display: none; }
+
+    #prompt { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); padding: 9px 18px; font-family: system-ui, sans-serif; font-size: 15px; opacity: 0; transition: opacity 0.2s; z-index: 5; }
+    #prompt.show { opacity: 1; }
+    #prompt b { display: inline-block; background: #fff; border: 1px solid #c9b99f; border-bottom-width: 2px; border-radius: 6px; padding: 0 7px; margin-right: 6px; }
+    #toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); padding: 8px 16px; font-family: system-ui, sans-serif; font-size: 14px; opacity: 0; transition: opacity 0.4s; z-index: 5; }
+    #toast.show { opacity: 1; }
+
+    #bubble { position: fixed; transform: translate(-50%, -100%); padding: 10px 14px; max-width: 280px; font-size: 16px; line-height: 1.35; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 6; }
+    #bubble.show { opacity: 1; }
+    #bubble::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: var(--paper); }
+
+    #help { position: fixed; left: 18px; bottom: 18px; padding: 10px 14px; font-family: system-ui, sans-serif; font-size: 12.5px; line-height: 1.9; color: #4a3b2c; z-index: 5; }
+    #help.hide { display: none; }
+    #gpuwarn { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); max-width: 560px; padding: 10px 16px; font: 14px system-ui, sans-serif; background: #fff1d6; border: 2px solid #e0a030; display: none; z-index: 8; }
+    #gpuwarn.show { display: block; }
+    #gpuwarn code { background: #fff; padding: 0 4px; border-radius: 4px; }
+    #fps { position: fixed; right: 10px; bottom: 8px; cursor: pointer; font: 11px system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); z-index: 5; }
+
+    /* touch controls (phones) */
+    .touch-only { display: none; }
+    body.touch .touch-only { display: block; }
+    body.touch .mouse-only, body.touch #help { display: none; }
+    #touch { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+    #stick { position: fixed; left: 18%; top: 72%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%;
+      border: 2px solid rgba(255, 248, 234, 0.45); background: rgba(255, 248, 234, 0.08); opacity: 0.55; transition: opacity 0.2s; }
+    #stick.on { opacity: 1; }
+    #stick.run { border-color: rgba(240, 180, 60, 0.9); }
+    #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255, 248, 234, 0.75); }
+    #tbtns { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: 22px; display: flex; gap: 12px; align-items: flex-end; pointer-events: auto; }
+    #tbtns button { margin: 0; padding: 0; border-radius: 50%; font: 600 13px system-ui, sans-serif; background: rgba(255, 248, 234, 0.82); color: #3b2307; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); touch-action: none; }
+    #tbtns button.small { width: 58px; height: 58px; }
+    #tbtns button.big { width: 78px; height: 78px; font-size: 15px; background: rgba(240, 180, 60, 0.92); }
+    #tbtns button.on { transform: translateY(2px); filter: brightness(0.9); }
+    body.touch #prompt { pointer-events: auto; bottom: 118px; font-size: 17px; padding: 12px 22px; }
+    body.touch #quest { max-width: 46vw; padding: 8px 12px; top: 10px; left: 10px; }
+    body.touch #quest .q-title { font-size: 15px; }
+    body.touch #quest .q-hint { font-size: 12px; }
+
+    #end { position: fixed; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 2.5s; background: rgba(30, 18, 6, 0.35); z-index: 9; }
+    #end.show { opacity: 1; pointer-events: auto; }
+    #end .card { padding: 30px 40px; text-align: center; max-width: 460px; }
+    #end h2 { margin: 0 0 8px; font-size: 32px; color: #8a3b12; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="title">
+    <div class="card panel">
+      <h1>Autumn Yard</h1>
+      <p>Golden autumn in the courtyard. A hedgehog under the lilac needs a warm home before winter — and you are a cat with time on your paws.</p>
+      <div class="keys touch-only">
+        Left thumb: walk (push to the edge to run)<br />
+        Right side: drag to look, pinch to zoom<br />
+        Tap the prompt to pick up or interact
+      </div>
+      <div class="keys mouse-only">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp; <kbd>Shift</kbd> run &nbsp; <kbd>Space</kbd> jump<br />
+        <kbd>E</kbd> pick up / interact &nbsp; <kbd>F</kbd> sniff &nbsp; <kbd>M</kbd> meow<br />
+        Mouse to look &nbsp; Wheel to zoom &nbsp; <kbd>H</kbd> hide help &nbsp; <kbd>N</kbd> mute
+      </div>
+      <button id="play" disabled>Loading…</button>
+      <p id="loaderr" style="display:none;color:#a02a10;font:14px system-ui,sans-serif"></p>
+    </div>
+  </div>
+
+  <div id="quest" class="panel"></div>
+  <div id="count" class="panel"></div>
+  <div id="prompt" class="panel"></div>
+  <div id="toast" class="panel"></div>
+  <div id="bubble" class="panel"></div>
+  <div id="help" class="panel">
+    <kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump<br />
+    <kbd>E</kbd> interact · <kbd>F</kbd> sniff · <kbd>M</kbd> meow · <kbd>Q</kbd> graphics · <kbd>H</kbd> hide
+  </div>
+  <div id="fps"></div>
+  <div id="gpuwarn" class="panel"></div>
+
+  <div id="end">
+    <div class="card panel">
+      <h2>Sweet dreams</h2>
+      <p>The hedgehog will sleep warm all winter under a blanket of maple leaves. And you found the sunniest bench in the yard.</p>
+      <button id="continue">Keep exploring</button>
+    </div>
+  </div>
+
+  <script>
+    // show startup problems instead of a dead Play button
+    const showErr = (msg) => { const e = document.getElementById('loaderr'); e.style.display = 'block'; e.textContent = 'Could not start: ' + msg; document.getElementById('play').textContent = 'Error'; };
+    addEventListener('error', (e) => showErr(e.message));
+    addEventListener('unhandledrejection', (e) => showErr(e.reason?.message || String(e.reason)));
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
