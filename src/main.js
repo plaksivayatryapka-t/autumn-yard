@@ -171,6 +171,7 @@ function frame(now) {
     cat.animate(dt, window.__poseTest);
   } else if (started) {
     const ev = player.update(dt, input, cam.yaw);
+    if (player.climb) cam.yaw += player.climb.orbit;
     for (const e of ev) {
       if (e === 'step') sfx.step(world.density(player.pos.x, player.pos.z) > 0.3 && player.pos.y < 0.05, player.speed > 3);
       if (e === 'land') sfx.land();

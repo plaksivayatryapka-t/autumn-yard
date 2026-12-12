@@ -31,10 +31,13 @@ On phones and tablets: left thumb is a joystick (push to the edge to run), drag 
 right to look, pinch to zoom, buttons for jump / sniff / meow, and tap the prompt to pick
 up or interact. Tap the fps label in the corner to change graphics quality.
 
+Walk straight into a tree and keep going to climb. Release the keys or joystick to
+cling, reverse to climb down, move sideways to circle the trunk, or jump to leap off.
+
 
 | Key | Action |
 | --- | --- |
-| W A S D / arrows | walk (camera-relative) |
+| W A S D / arrows | walk (camera-relative), keep moving into a tree to climb |
 | Shift | run (kicks up leaves) |
 | Space | jump: benches, fences, sandbox, carousel, sidecar |
 | E | pick up / drop / talk / nap |

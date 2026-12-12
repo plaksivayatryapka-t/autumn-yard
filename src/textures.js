@@ -345,7 +345,7 @@ export function yellowBoard() {
 export function catEye() {
   const [c, g] = canvas(128);
   const grd = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  grd.addColorStop(0, '#6f7a2a'); grd.addColorStop(0.35, '#a99a2c'); grd.addColorStop(0.7, '#d4a02a');
+  grd.addColorStop(0, '#6f7a2a'); grd.addColorStop(0.35, '#b1a457'); grd.addColorStop(0.7, '#d7b765');
   grd.addColorStop(0.9, '#b07818'); grd.addColorStop(1, '#2a1a06');
   g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 140; i++) {
@@ -357,7 +357,7 @@ export function catEye() {
   const pg = g.createRadialGradient(64, 64, 0, 64, 64, 30);
   pg.addColorStop(0, '#020202'); pg.addColorStop(0.9, '#050403'); pg.addColorStop(1, 'rgba(5,4,3,0)');
   g.fillStyle = pg;
-  g.beginPath(); g.ellipse(64, 64, 15, 34, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(64, 64, 25, 35, 0, 0, Math.PI * 2); g.fill();
   return tex(c);
 }
 

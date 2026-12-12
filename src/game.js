@@ -95,6 +95,7 @@ export class Game {
 
   // ---------- interaction ----------
   _interactables() {
+    if (this.player.climb) return [];
     const cat = this.player.pos;
     const list = [];
     const hogP = this.hog.root.position;

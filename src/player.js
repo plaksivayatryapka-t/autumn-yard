@@ -39,9 +39,15 @@ export class Player {
     this.idle = 0; this.napping = false; this.frozen = false;
     this.stepPhase = 0;
     this.events = [];
+    this.climb = null;
+    this.gripDelay = 0;
+    this.tilt = 0;
   }
 
   place(p, yaw) {
+    this.climb = null;
+    this.tilt = this.gripDelay = this.speed = this.vy = 0;
+    this.grounded = true;
     this.pos.copy(p);
     this.pos.y = this.col.groundAt(p.x, p.z, RADIUS, p.y + STEP);
     this.yaw = yaw;
@@ -50,7 +56,69 @@ export class Player {
 
   sync() {
     this.cat.root.position.copy(this.pos);
-    this.cat.root.rotation.y = this.yaw;
+    const root = this.cat.root;
+    root.rotation.set(-this.tilt, this.yaw, 0, 'YXZ');
+    // The model origin is between the paws. Keep the body centre clear of the bark.
+    const offset = Math.sin(this.tilt);
+    root.position.y += 0.27 * offset;
+    root.position.x += Math.sin(this.yaw) * RADIUS * offset;
+    root.position.z += Math.cos(this.yaw) * RADIUS * offset;
+  }
+
+  tryGrip(ix, iz, dx, dz) {
+    for (const tree of this.col.trees) {
+      if (this.pos.y > tree.y1 - 0.6 ||
+          Math.hypot(this.pos.x - tree.x, this.pos.z - tree.z) > tree.r + RADIUS + 0.025) continue;
+      const bark = this.col.trunkAt(tree, this.pos.y + 0.2);
+      const x = bark.x - this.pos.x, z = bark.z - this.pos.z;
+      const d = Math.hypot(x, z);
+      // Passing a tree tangentially should still feel like walking past it.
+      if (d > bark.rad + RADIUS + 0.025 || dx * x + dz * z < d * 0.75) continue;
+      const len = Math.hypot(ix, iz);
+      this.climb = { tree, x: ix / len, z: iz / len, orbit: 0 };
+      this.yaw = Math.atan2(x, z);
+      this.grounded = false;
+      this.idle = this.vy = this.speed = 0;
+      this.vel.set(0, 0, 0);
+      return;
+    }
+  }
+
+  climbStep(dt, ix, iz, target, jump) {
+    const { tree, x, z } = this.climb;
+    // Keep the approach direction as "up", even if the camera turns.
+    const scale = Math.min(1.9, target * 0.7) / (Math.hypot(ix, iz) || 1);
+    const up = (ix * x + iz * z) * scale;
+    const side = (ix * z - iz * x) * scale;
+    const oldY = this.pos.y;
+    this.pos.y = THREE.MathUtils.clamp(oldY + up * dt, 0, tree.y1 - 0.6);
+    const bark = this.col.trunkAt(tree, this.pos.y + 0.27);
+    const radius = bark.rad + RADIUS;
+    this.climb.orbit = -side * dt * 0.65 / radius;
+    this.yaw += this.climb.orbit;
+    this.pos.x = bark.x - Math.sin(this.yaw) * radius;
+    this.pos.z = bark.z - Math.cos(this.yaw) * radius;
+    const ground = this.col.groundAt(this.pos.x, this.pos.z, RADIUS, oldY + STEP);
+    if (jump || (up < 0 && this.pos.y <= ground)) {
+      this.climb = null;
+      this.gripDelay = 0.45;
+      this.yaw += Math.PI;
+      this.tilt = 0;
+      this.grounded = !jump;
+      if (jump) {
+        this.vy = JUMP * 0.65;
+        this.speed = 3.6;
+        this.events.push('jump');
+      } else this.pos.y = ground;
+      this.sync();
+      this.cat.animate(dt, { grounded: this.grounded, vy: this.vy });
+      return;
+    }
+    this.tilt = Math.min(Math.PI / 2, this.tilt + dt * 8);
+    this.sync();
+    const vertical = (this.pos.y - oldY) / Math.max(dt, 0.0001);
+    this.cat.animate(dt, { grounded: true, climbing: true, reverse: vertical < 0,
+      speed: Math.hypot(vertical, side * 0.65) });
   }
 
   update(dt, input, camYaw) {
@@ -74,6 +142,14 @@ export class Player {
     const rx = fz, rz = -fx; // right-hand side vector for +ix (A = left on screen)
     let dx = 0, dz = 0;
     if (len > 0) { dx = (fx * iz + rx * ix) / len; dz = (fz * iz + rz * ix) / len; }
+    this.gripDelay = Math.max(0, this.gripDelay - dt);
+    const jump = input.hit('Space') && !this.frozen;
+    if (!this.climb && this.grounded && len && !jump && !this.gripDelay && !this.napping)
+      this.tryGrip(ix, iz, dx, dz);
+    if (this.climb) {
+      this.climbStep(dt, ix, iz, target, jump);
+      return ev;
+    }
     let turn = 0;
     if (len > 0) {
       if (this.napping) { this.napping = false; ev.push('wake'); }
@@ -90,7 +166,7 @@ export class Player {
     this.speed += ((target * (0.3 + 0.7 * facingDot)) - this.speed) * Math.min(1, acc * dt);
     this.vel.set(Math.sin(this.yaw) * this.speed, 0, Math.cos(this.yaw) * this.speed);
 
-    if (input.hit('Space') && this.grounded && !this.frozen) {
+    if (jump && this.grounded) {
       this.vy = JUMP; this.grounded = false; ev.push('jump');
       if (this.napping) { this.napping = false; ev.push('wake'); }
       this.idle = 0;

@@ -5,6 +5,7 @@
 export class Colliders {
   constructor() {
     this.items = [];
+    this.trees = [];
     this.bounds = { minX: -1e9, maxX: 1e9, minZ: -1e9, maxZ: 1e9 };
   }
 
@@ -19,6 +20,25 @@ export class Colliders {
     this.items.push({ t: 1, x, z, rad: radius, y0, y1, r: radius, tag });
   }
 
+  // Use the same tapered segments as the bark, including each tree's random lean.
+  tree(points) {
+    const base = points[0], top = points.at(-1);
+    const r = Math.max(...points.map(v => Math.hypot(v.p.x - base.p.x, v.p.z - base.p.z) + v.r));
+    const tree = { t: 1, tag: 'tree', x: base.p.x, z: base.p.z, r, y0: 0, y1: top.p.y, points };
+    this.items.push(tree);
+    this.trees.push(tree);
+  }
+
+  trunkAt(tree, y) {
+    const path = tree.points;
+    let i = 1;
+    while (i < path.length - 1 && path[i].p.y < y) i++;
+    const a = path[i - 1], b = path[i];
+    const f = Math.max(0, Math.min(1, (y - a.p.y) / (b.p.y - a.p.y)));
+    return { x: a.p.x + (b.p.x - a.p.x) * f, z: a.p.z + (b.p.z - a.p.z) * f,
+      rad: a.r + (b.r - a.r) * f };
+  }
+
   // world->local for boxes
   _local(it, px, pz) {
     const dx = px - it.x, dz = pz - it.z;
@@ -29,6 +49,7 @@ export class Colliders {
   groundAt(x, z, rad, maxY) {
     let g = 0;
     for (const it of this.items) {
+      if (it.points) continue; // no invisible platform at the climb limit
       const ddx = x - it.x, ddz = z - it.z;
       if (ddx * ddx + ddz * ddz > (it.r + rad) ** 2) continue;
       if (it.y1 > maxY) continue;
@@ -46,8 +67,10 @@ export class Colliders {
   resolve(pos, rad, height, step) {
     for (let pass = 0; pass < 2; pass++) {
       for (const it of this.items) {
-        const ddx = pos.x - it.x, ddz = pos.z - it.z;
-        if (ddx * ddx + ddz * ddz > (it.r + rad) ** 2) continue;
+        if (it.points && (pos.x - it.x) ** 2 + (pos.z - it.z) ** 2 > (it.r + rad) ** 2) continue;
+        const shape = it.points ? this.trunkAt(it, pos.y + height / 2) : it;
+        const ddx = pos.x - shape.x, ddz = pos.z - shape.z;
+        if (ddx * ddx + ddz * ddz > ((shape.rad ?? it.r) + rad) ** 2) continue;
         if (it.y1 <= pos.y + step) continue; // walk/step over it
         if (it.y0 >= pos.y + height) continue; // passes overhead
         if (it.t === 0) {
@@ -70,7 +93,7 @@ export class Colliders {
           pos.x += wx * pen; pos.z += wz * pen;
         } else {
           const d = Math.sqrt(ddx * ddx + ddz * ddz);
-          const min = it.rad + rad;
+          const min = shape.rad + rad;
           if (d >= min) continue;
           const nx = d > 1e-6 ? ddx / d : 1, nz = d > 1e-6 ? ddz / d : 0;
           pos.x += nx * (min - d); pos.z += nz * (min - d);

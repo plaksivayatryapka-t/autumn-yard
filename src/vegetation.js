@@ -145,7 +145,7 @@ export class Vegetation {
       const dir = q.clone().sub(cc).normalize();
       this._card(kind, q, rnd(0.6, 0.9), dir, 1.05, true);
     }
-    if (opts.collider) opts.collider.cyl(x, z, r0 * 1.1 + 0.04, 0, height * 0.6, 'tree');
+    if (opts.collider) opts.collider.tree([{ p: new THREE.Vector3(x, -0.1, z), r: r0 * 1.12 }, ...trunk.slice(0, 5)]);
     return { x, z, r0, crown: cc, crownR };
   }
 
@@ -171,7 +171,7 @@ export class Vegetation {
       const p = cc.clone().add(d.clone().multiplyScalar(crownR).multiply(new THREE.Vector3(1, 0.75, 1)));
       this._card('maple', p, rnd(1.0, 1.4), d.normalize(), 0.85 + d.y * 0.15);
     }
-    if (opts.collider) opts.collider.cyl(x, z, r0 + 0.04, 0, height * 0.5, 'tree');
+    if (opts.collider) opts.collider.tree([{ p: new THREE.Vector3(x, -0.1, z), r: r0 }, { p: trunkTop, r: r0 * 0.7 }]);
     return { x, z, r0, crown: cc, crownR };
   }
 
