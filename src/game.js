@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { KittenTrail } from './kitten.js';
 import { Hedgehog } from './hedgehog.js';
 import { Cat, PALETTES } from './cat.js';
 import { mapleLeafMesh, appleMesh, Sparkles, Nest } from './leaves.js';
@@ -27,10 +28,9 @@ export class Game {
     this.hog.root.rotation.y = 0.6;
     scene.add(this.hog.root);
 
-    // kitten sitting on the sidecar with a leaf on its head
+    // The collectible travels with the kitten until its mother picks it up.
     this.kitten = new Cat(PALETTES.kitten, 0.58, { shells: 6 });
-    this.kitten.root.position.copy(world.kitten);
-    this.kitten.root.rotation.y = -Math.PI / 2 + 0.4;
+    this.trail = new KittenTrail(this.kitten, player);
     scene.add(this.kitten.root);
     this.kittenLeaf = mapleLeafMesh();
     this.kittenLeaf.scale.setScalar(0.75 / 0.58 * 0.6);
@@ -84,8 +84,7 @@ export class Game {
     }
   }
   spawnApples() { for (const p of this.world.appleSpots) this.addItem('apple', p); }
-  addItem(kind, p) {
-    const mesh = kind === 'leaf' ? mapleLeafMesh() : appleMesh();
+  addItem(kind, p, mesh = kind === 'leaf' ? mapleLeafMesh() : appleMesh()) {
     mesh.position.copy(p);
     this.scene.add(mesh);
     const it = { mesh, kind, base: p.clone(), active: true, ph: Math.random() * 6 };
@@ -116,9 +115,13 @@ export class Game {
       if (best) list.push({ label: best.kind === 'leaf' ? 'Pick up maple leaf' : 'Pick up apple', fn: () => this.pickUp(best) });
     }
     if (!this.carrying && nearHog && this.hog.state !== 'burrow') list.push({ label: this.stage === 'meet' ? 'Sniff noses with the hedgehog' : 'Talk to the hedgehog', fn: () => this.talkHog() });
-    const kp = this.kitten.root.position;
-    if (Math.hypot(cat.x - kp.x, cat.z - kp.z) < 1.5) list.push({ label: 'Say hi to the kitten', fn: () => this.talkKitten() });
     if (this.stage === 'nap' && cat.distanceTo(this.world.napSpot) < 0.6) list.push({ label: 'Curl up for a nap', fn: () => this.nap() });
+    // A follower is always nearby. Keep other actions and quest dialogue available.
+    if (!list.length && this.player.grounded && this.player.speed < 0.3 && !this.bubbleQueue &&
+        cat.distanceTo(this.kitten.root.position) < 1.5) {
+      const takeLeaf = this.kittenHasLeaf && this.stage === 'leaves';
+      list.push({ label: takeLeaf ? 'Take leaf from kitten' : 'Say hi to the kitten', fn: () => this.talkKitten() });
+    }
     return list;
   }
 
@@ -217,12 +220,8 @@ export class Game {
   talkKitten() {
     if (this.kittenHasLeaf && (this.stage === 'leaves')) {
       this.kittenHasLeaf = false;
-      const p = this.kittenLeaf.getWorldPosition(new THREE.Vector3());
-      this.kittenLeaf.removeFromParent();
-      const it = this.addItem('leaf', p);
-      it.falling = { vy: 0, target: new THREE.Vector3(p.x - 0.7, 0, p.z + 0.25) };
-      it.active = false;
-      this.say(this.kitten.root, ['Mrrp? (the kitten shakes its head — the leaf flutters down)']);
+      this.pickUp(this.addItem('leaf', this.player.pos, this.kittenLeaf));
+      this.say(this.kitten.root, ['Mrrp!']);
     } else {
       const lines = ['Mew!', 'Mrrp!', 'Mew? (the kitten wants to play)'];
       this.say(this.kitten.root, [lines[(Math.random() * lines.length) | 0]]);
@@ -255,6 +254,7 @@ export class Game {
   update(dt, input) {
     this.t += dt;
     const cat = this.player.pos;
+    this.trail.update(dt);
     // interaction prompt
     const acts = this._interactables();
     const a = acts[0];
@@ -283,16 +283,8 @@ export class Game {
       }
     }
 
-    // items: bob/spin, sparkle, kitten leaf falling
+    // items: bob, spin and sparkle
     for (const it of this.items) {
-      if (it.falling) {
-        const f = it.falling;
-        it.mesh.position.lerp(new THREE.Vector3(f.target.x, it.mesh.position.y, f.target.z), dt * 1.5);
-        it.mesh.position.y = Math.max(0, it.mesh.position.y - dt * 0.5);
-        it.mesh.rotation.z = Math.sin(this.t * 6) * 0.6;
-        if (it.mesh.position.y <= 0.001) { it.falling = null; it.active = true; it.base.copy(it.mesh.position); it.mesh.rotation.z = 0; }
-        continue;
-      }
       if (!it.active) continue;
       it.ph += dt;
       it.mesh.position.y = it.base.y + 0.02 + Math.sin(it.ph * 2) * 0.012;
@@ -311,9 +303,6 @@ export class Game {
 
     // hedgehog + kitten
     this.hog.update(dt, cat);
-    const kp = this.kitten.root.position;
-    this.kitten.lookTarget = cat.distanceTo(kp) < 4 ? cat.clone().add(new THREE.Vector3(0, 0.25, 0)) : null;
-    this.kitten.animate(dt, { speed: 0, grounded: true, sitting: true });
     this.player.cat.lookTarget = this.hog.root.visible && cat.distanceTo(this.hog.root.position) < 1.6 ? this.hog.root.position.clone().add(new THREE.Vector3(0, 0.08, 0)) : null;
     if (this.stage === 'end') this.player.cat.lookTarget = null;
     // purring near the hedgehog after helping

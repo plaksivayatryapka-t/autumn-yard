@@ -149,7 +149,7 @@ export function buildWorld(scene) {
   tyrePlanter(scene, col, -10.3, -11.4, 0x3d6fa8);
   tyrePlanter(scene, col, -9.7, 4.6, 0xe0c23a);
   // motorcycle with sidecar parked on the walkway in front of the red block
-  const moto = motorcycle(scene, col, 15.7, 2.0, -Math.PI / 2);
+  motorcycle(scene, col, 15.7, 2.0, -Math.PI / 2);
 
   // ---------- vegetation ----------
   const tree = (fn, ...a) => veg[fn](...a);
@@ -216,7 +216,6 @@ export function buildWorld(scene) {
   // ---------- gameplay anchors ----------
   const spawn = new THREE.Vector3(cream.x1 + 0.35, 0.34, cream.ents[0]);
   const nestPos = new THREE.Vector3(-10.3, 0, -3.0);
-  const kitten = moto.seatPos;
   const leafSpots = [
     { p: new THREE.Vector3(-12.2, 0.0, cream.ents[0] + 0.3) }, // on the entrance path
     { p: new THREE.Vector3(-12.6, 0.46, cream.ents[0] - 1.42) }, // on a bench
@@ -252,7 +251,7 @@ export function buildWorld(scene) {
   };
 
   return {
-    col, blockers, veg, crowns, density, spawn, spawnYaw: Math.PI / 2, nestPos, kitten, leafSpots, appleSpots, napSpot,
+    col, blockers, veg, crowns, density, spawn, spawnYaw: Math.PI / 2, nestPos, leafSpots, appleSpots, napSpot,
     seesawBeam, swingPivot, maple, benches,
     area: { minX: -16.6, maxX: 17.2, minZ: -24.3, maxZ: 29.5 },
   };

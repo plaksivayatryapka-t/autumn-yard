@@ -187,6 +187,8 @@ function frame(now) {
     game.kitten.animate(dt, { sitting: true });
   }
   const focus = player.pos.clone().add(new THREE.Vector3(0, player.napping ? 0.2 : 0.3, 0));
+  // Frame both cats on the trunk as the kitten catches up.
+  if (player.climb) focus.y -= THREE.MathUtils.clamp((player.pos.y - game.kitten.root.position.y) * 0.5, -0.45, 0.5);
   if (window.__camOverride) { camera.position.copy(window.__camOverride.pos); camera.lookAt(window.__camOverride.look); }
   else cam.update(dt, started ? input : { dx: 0, dy: 0, wheel: 0, down: () => false }, focus, world.blockers, player.yaw, player.speed > 0.5);
 

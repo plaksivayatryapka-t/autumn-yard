@@ -50,7 +50,7 @@ cling, reverse to climb down, move sideways to circle the trunk, or jump to leap
 ## Story
 
 1. Sniff noses with the hedgehog under the lilac (front garden between the two entrances).
-2. Bring 8 big maple leaves to its nest; one is on the head of the kitten sitting on the orange sidecar motorcycle.
+2. Bring 8 big maple leaves to its nest; one rides on the head of the kitten following you. Stop and use the interaction prompt to take it.
 3. Bring 3 apples.
 4. The hedgehog burrows in for winter; find the warm bench and curl up for a nap.
 
